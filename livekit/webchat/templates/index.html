@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:,">
+  <title>AvatarTalk · LiveKit WebChat</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #0b1020;
+      color: #e7e9ee;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 22px;
+    }
+
+    .small {
+      color: #9aa3b2;
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+
+    .chat {
+      background: #0f1428;
+      border: 1px solid #1f2a44;
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 280px;
+    }
+
+    .msg {
+      padding: 8px 10px;
+      margin: 6px 0;
+      border-radius: 8px;
+      max-width: 80%;
+      white-space: pre-wrap;
+    }
+
+    .user {
+      background: #1b2645;
+      align-self: flex-end;
+    }
+
+    .assistant {
+      background: #152036;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    input[type=text] {
+      flex: 1;
+      min-width: 240px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #314066;
+      background: #0f1428;
+      color: #e7e9ee;
+    }
+
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #314066;
+      background: #1b2645;
+      color: #e7e9ee;
+      cursor: pointer;
+    }
+
+    #ptt { touch-action: none; user-select: none; }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .video-wrap {
+      margin-top: 16px;
+    }
+
+    #livekitContainer video,
+    #livekitContainer audio {
+      width: 100%;
+      max-height: 440px;
+      border-radius: 8px;
+      border: 1px solid #1f2a44;
+      background: #000;
+    }
+
+    .panel {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.js"></script>
+</head>
+
+<body>
+  <div class="container">
+    <h1>AvatarTalk · LiveKit WebChat</h1>
+    <div class="small">Model: {{ model }} · Avatar: {{ avatar }} · Emotion: {{ emotion }} · Language: {{ language }}
+    </div>
+
+    <div class="panel">
+      <label>Avatar
+        <select id="sel-avatar">
+          <option value="japanese_man" {{ 'selected' if avatar=='japanese_man' else '' }}>Japanese Man</option>
+          <option value="old_european_woman" {{ 'selected' if avatar=='old_european_woman' else '' }}>Elderly Woman
+          </option>
+          <option value="european_woman" {{ 'selected' if avatar=='european_woman' else '' }}>European Woman</option>
+          <option value="european_man" {{ 'selected' if avatar=='european_man' else '' }}>European Man</option>
+          <option value="african_man" {{ 'selected' if avatar=='african_man' else '' }}>African Man</option>
+          <option value="african_woman" {{ 'selected' if avatar=='african_woman' else '' }}>African Woman</option>
+          <option value="japanese_woman" {{ 'selected' if avatar=='japanese_woman' else '' }}>Japanese Woman</option>
+          <option value="iranian_man" {{ 'selected' if avatar=='iranian_man' else '' }}>Iranian Man</option>
+          <option value="mexican_man" {{ 'selected' if avatar=='mexican_man' else '' }}>Mexican Man</option>
+          <option value="mexican_woman" {{ 'selected' if avatar=='mexican_woman' else '' }}>Mexican Woman</option>
+          <option value="colombian_woman" {{ 'selected' if avatar=='colombian_woman' else '' }}>Colombian Woman</option>
+          <option value="old_japanese_man" {{ 'selected' if avatar=='old_japanese_man' else '' }}>Elderly Japanese Man</option>
+          <option value="arab_man" {{ 'selected' if avatar=='arab_man' else '' }}>Arab Man</option>
+          <option value="arab_woman" {{ 'selected' if avatar=='arab_woman' else '' }}>Arab Woman</option>
+        </select>
+      </label>
+      <label>Emotion
+        <select id="sel-emotion">
+          <option value="neutral" {{ 'selected' if emotion=='neutral' else '' }}>Neutral</option>
+          <option value="happy" {{ 'selected' if emotion=='happy' else '' }}>Happy</option>
+          <option value="serious" {{ 'selected' if emotion=='serious' else '' }}>Serious</option>
+        </select>
+      </label>
+      <label>Language
+        <select id="sel-language">
+          <option value="en" {{ 'selected' if language=='en' else '' }}>English (en)</option>
+          <option value="es" {{ 'selected' if language=='es' else '' }}>Spanish (es)</option>
+          <option value="fr" {{ 'selected' if language=='fr' else '' }}>French (fr)</option>
+          <option value="de" {{ 'selected' if language=='de' else '' }}>German (de)</option>
+          <option value="it" {{ 'selected' if language=='it' else '' }}>Italian (it)</option>
+          <option value="pt" {{ 'selected' if language=='pt' else '' }}>Portuguese (pt)</option>
+          <option value="pl" {{ 'selected' if language=='pl' else '' }}>Polish (pl)</option>
+          <option value="tr" {{ 'selected' if language=='tr' else '' }}>Turkish (tr)</option>
+          <option value="ru" {{ 'selected' if language=='ru' else '' }}>Russian (ru)</option>
+          <option value="nl" {{ 'selected' if language=='nl' else '' }}>Dutch (nl)</option>
+          <option value="cs" {{ 'selected' if language=='cs' else '' }}>Czech (cs)</option>
+          <option value="ar" {{ 'selected' if language=='ar' else '' }}>Arabic (ar)</option>
+          <option value="zh" {{ 'selected' if language=='zh' else '' }}>Chinese (zh)</option>
+          <option value="ja" {{ 'selected' if language=='ja' else '' }}>Japanese (ja)</option>
+          <option value="hu" {{ 'selected' if language=='hu' else '' }}>Hungarian (hu)</option>
+          <option value="ko" {{ 'selected' if language=='ko' else '' }}>Korean (ko)</option>
+          <option value="hi" {{ 'selected' if language=='hi' else '' }}>Hindi (hi)</option>
+        </select>
+      </label>
+      <label style="display:flex; gap:8px; align-items:center;">
+        <input type="checkbox" id="increase-res" /> Increase resolution
+      </label>
+      <label style="display:flex; gap:8px; align-items:center;">
+        <input type="checkbox" id="stream-audio" /> Stream audio (low latency)
+      </label>
+    </div>
+
+    <div class="row">
+      <div style="flex: 2; min-width: 320px;">
+        <div id="chat" class="chat" style="display: flex; flex-direction: column;"></div>
+        <div class="row">
+          <input id="text" type="text" placeholder="Type your message and press Send" />
+          <button id="send">Send</button>
+          <button id="ptt" title="Hold to talk">🎙️ Hold to talk</button>
+        </div>
+      </div>
+      <div style="flex: 1; min-width: 300px;">
+        <h3>LiveKit Output</h3>
+        <div id="livekitContainer" class="video-wrap" style="width: 100%; min-height: 240px; background: #000;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $chat = document.getElementById('chat');
+    const $text = document.getElementById('text');
+    const $send = document.getElementById('send');
+    const $ptt = document.getElementById('ptt');
+    const $selAvatar = document.getElementById('sel-avatar');
+    const $selEmotion = document.getElementById('sel-emotion');
+    const $selLanguage = document.getElementById('sel-language');
+    const $increase = document.getElementById('increase-res');
+
+    const history = [];
+    function addMsg(role, content) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = content;
+      $chat.appendChild(div);
+      $chat.scrollTop = $chat.scrollHeight;
+    }
+
+    // LiveKit join on load
+    let sessionId = null;
+    let lkRoom = null;
+    function removeKind(container, tagNames) {
+      const tags = Array.isArray(tagNames) ? tagNames : [tagNames];
+      Array.from(container.children).forEach((el) => {
+        const t = el.tagName.toLowerCase();
+        if (tags.includes(t)) el.remove();
+      });
+    }
+    function clearLivekitContainer() {
+      const c = document.getElementById('livekitContainer');
+      if (c) c.replaceChildren();
+    }
+    async function joinLiveKit() {
+      const resp = await fetch('/session', { method: 'POST' });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Failed to create session');
+      sessionId = data.session_id;
+      const token = data.token;
+      const url = data.livekit_url;
+      lkRoom = new LivekitClient.Room();
+      await lkRoom.connect(url, token);
+      lkRoom.on(LivekitClient.RoomEvent.TrackSubscribed, (track, publication, participant) => {
+        const c = document.getElementById('livekitContainer');
+        if (!c) return;
+        // Replace previous of the same kind to avoid stacking
+        if (track.kind === 'video') removeKind(c, 'video');
+        if (track.kind === 'audio') removeKind(c, 'audio');
+        const el = track.attach();
+        el.setAttribute('playsinline', 'true');
+        el.style.width = '100%';
+        el.style.height = '100%';
+        el.style.objectFit = 'cover';
+        c.appendChild(el);
+      });
+      lkRoom.on(LivekitClient.RoomEvent.TrackUnsubscribed, (track) => {
+        track.detach().forEach(el => el.remove());
+      });
+    }
+
+    const $stream = document.getElementById('stream-audio');
+    let recording = null;
+
+    function busy(value) {
+      $send.disabled = $ptt.disabled = $stream.disabled = value;
+    }
+
+    function options() {
+      return {
+        session_id: sessionId,
+        avatar: $selAvatar.value,
+        emotion: $selEmotion.value,
+        language: $selLanguage.value,
+        increase_resolution: $increase.checked,
+      };
+    }
+
+    async function send(text, audio) {
+      busy(true);
+      clearLivekitContainer();
+      if (text) addMsg('user', text);
+      try {
+        let response;
+        if (audio) {
+          const form = new FormData();
+          for (const [key, value] of Object.entries(options())) form.append(key, value);
+          form.append('history', JSON.stringify(history));
+          const ext = audio.type.includes('mp4') ? 'm4a' : audio.type.includes('ogg') ? 'ogg' : 'webm';
+          form.append('audio', audio, 'ptt.' + ext);
+          response = await fetch('/voice', {method: 'POST', body: form});
+        } else {
+          response = await fetch('/chat', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({...options(), user_text: text, history}),
+          });
+        }
+        const data = await response.json();
+        if (!response.ok && !data.assistant_text) throw new Error(data.error || 'Request failed');
+        if (audio) addMsg('user', data.user_text);
+        addMsg('assistant', data.assistant_text);
+        // Both endpoints append the current message to the previous turns.
+        history.push({role: 'user', content: text || data.user_text});
+        history.push({role: 'assistant', content: data.assistant_text});
+        if (data.warning) addMsg('assistant', data.warning);
+      } catch (err) {
+        addMsg('assistant', 'Request failed. Check the server log and API settings.');
+      } finally {
+        busy(false);
+      }
+    }
+
+    $send.onclick = () => {
+      const text = $text.value.trim();
+      if (!text || $send.disabled) return;
+      $text.value = '';
+      send(text);
+    };
+    $text.onkeydown = event => { if (event.key === 'Enter') $send.click(); };
+
+    // The direct avatar endpoint wants mono PCM, unlike the recording sent to OpenAI.
+    const pcmProcessor = `
+      class Microphone extends AudioWorkletProcessor {
+        process(inputs) {
+          const input = inputs[0]?.[0];
+          if (input) {
+            const pcm = new Int16Array(input.length);
+            for (let i = 0; i < input.length; i++) {
+              const sample = Math.max(-1, Math.min(1, input[i]));
+              pcm[i] = sample < 0 ? sample * 32768 : sample * 32767;
+            }
+            this.port.postMessage(pcm.buffer, [pcm.buffer]);
+          }
+          return true;
+        }
+      }
+      registerProcessor('microphone', Microphone);
+    `;
+
+    async function streamAudio(turn) {
+      const context = turn.context = new AudioContext({sampleRate: 16000});
+      const moduleUrl = URL.createObjectURL(new Blob([pcmProcessor], {type: 'text/javascript'}));
+      try {
+        await context.audioWorklet.addModule(moduleUrl);
+      } finally {
+        URL.revokeObjectURL(moduleUrl);
+      }
+      if (recording !== turn) return;
+      const source = context.createMediaStreamSource(turn.mic);
+      const processor = new AudioWorkletNode(context, 'microphone');
+      const url = new URL('/ws/audio', location.href);
+      url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      url.search = new URLSearchParams(options());
+      clearLivekitContainer();
+      const socket = turn.socket = new WebSocket(url);
+      socket.onopen = () => {
+        if (recording !== turn) return;
+        processor.port.onmessage = ({data}) => {
+          if (recording === turn && socket.readyState === WebSocket.OPEN) socket.send(data);
+        };
+        source.connect(processor);
+        $ptt.textContent = '● Recording…';
+      };
+      socket.onclose = () => {
+        if (recording !== turn) return;
+        stopRecording();
+        addMsg('assistant', 'Audio connection lost. Check the server settings.');
+      };
+    }
+
+    async function startRecording(event) {
+      if ($ptt.disabled || recording || event.button !== 0) return;
+      $ptt.setPointerCapture(event.pointerId);
+      const turn = recording = {pointerId: event.pointerId};
+      $send.disabled = $stream.disabled = true;
+      $ptt.textContent = 'Connecting…';
+      try {
+        const mic = await navigator.mediaDevices.getUserMedia({audio: true});
+        if (recording !== turn) {
+          mic.getTracks().forEach(track => track.stop());
+          return;
+        }
+        turn.mic = mic;
+        if ($stream.checked) {
+          await streamAudio(turn);
+        } else {
+          const chunks = [];
+          const recorder = turn.recorder = new MediaRecorder(mic);
+          recorder.ondataavailable = event => chunks.push(event.data);
+          recorder.onstop = () => send(null, new Blob(chunks, {type: recorder.mimeType}));
+          recorder.start();
+          $ptt.textContent = '● Recording…';
+        }
+      } catch (err) {
+        if (recording !== turn) return;
+        stopRecording();
+        addMsg('assistant', 'Microphone error: ' + err.message);
+      }
+    }
+
+    function stopRecording(event) {
+      const turn = recording;
+      if (!turn || (event?.pointerId != null && event.pointerId !== turn.pointerId)) return;
+      recording = null;
+      $ptt.textContent = '🎙️ Hold to talk';
+      const uploading = turn.recorder?.state === 'recording';
+      if (uploading) turn.recorder.stop();
+      if (turn.socket?.readyState === WebSocket.OPEN) {
+        turn.socket.send(new ArrayBuffer(0));
+      } else {
+        turn.socket?.close();
+      }
+      turn.context?.close();
+      turn.mic?.getTracks().forEach(track => track.stop());
+      busy(uploading);
+    }
+
+    $ptt.onpointerdown = startRecording;
+    $ptt.onpointerup = $ptt.onpointercancel = $ptt.onlostpointercapture = stopRecording;
+    $ptt.oncontextmenu = event => event.preventDefault();
+    window.addEventListener('blur', stopRecording);
+    window.addEventListener('pagehide', stopRecording);
+    busy(true);
+    joinLiveKit().then(() => busy(false)).catch(err => addMsg('assistant', 'Setup error: ' + err.message));
+  </script>
+</body>
+
+</html>

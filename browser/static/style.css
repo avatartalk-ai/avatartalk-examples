@@ -1,0 +1,89 @@
+* { box-sizing: border-box }
+body {
+  margin: 0 auto; max-width: 1160px; padding: 0 40px 32px;
+  color: #172f29; background: #f5f6f2;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+header, .heading, form, .identity, output { display: flex; align-items: center }
+header { gap: 10px; height: 94px; font-size: 22px; font-weight: 720; letter-spacing: -.9px }
+header svg { width: 36px }
+header span { margin-left: auto; font-size: 14px; font-weight: 500; letter-spacing: 0; color: #53665e }
+main {
+  display: grid; grid-template-columns: 1.15fr 1fr;
+  background: white; border: 1px solid #dfe4dc; border-radius: 26px; padding: 12px;
+  box-shadow: 0 12px 40px #1f402808;
+}
+.stage {
+  position: relative; overflow: hidden; border-radius: 17px;
+  background: radial-gradient(ellipse at center, #467862, #123b33);
+}
+video { position: absolute; width: 100%; height: 100%; object-fit: cover; background: transparent }
+.identity {
+  position: absolute; inset: auto 0 0; color: white; padding: 75px 26px 23px;
+  background: linear-gradient(transparent, #081613b8); gap: 12px;
+}
+.identity strong { font-size: 20px; font-weight: 550; text-transform: capitalize }
+.identity span { padding: 2px 7px; background: #ffffff30; border-radius: 6px; font-size: 12px }
+output {
+  position: absolute; top: 20px; left: 20px; padding: 7px 13px;
+  background: #14251fea; border-radius: 24px; color: white; font-size: 13px; gap: 8px;
+}
+output::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #bec7c1 }
+.live::before { background: #b6fc8d }
+.panel { min-width: 0; padding: 24px 28px 20px 40px; display: flex; flex-direction: column }
+h1 { margin: 0; font-size: clamp(26px,3vw,34px); letter-spacing: -1.5px; font-weight: 630 }
+p { color: #566860; margin: 6px 0 24px; font-size: 15px }
+fieldset { padding: 0; margin: 0; border: 0; min-width: 0 }
+legend, h2 { font-size: 14px; font-weight: 620; padding: 0; margin: 0 }
+.modes { display: grid; grid-template-columns: 1.2fr 1.2fr .7fr; padding: 4px; background: #eef1ed; border-radius: 12px; margin-top: 9px }
+label { text-align: center; padding: 9px 0; position: relative; border-radius: 9px; font-weight: 560; font-size: 14px }
+label:has(:checked) { background: white; color: #125344; box-shadow: 0 1px 5px #14382222 }
+label:has(:disabled:not(:checked)) { color: #727d78 }
+label:has(:focus-visible) { outline: 2px solid #126854 }
+input[type=radio] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0 }
+button:enabled, input[type=radio]:enabled { cursor: pointer }
+#hint, #notice { font-size: 13px; margin: 10px 0 18px }
+#notice { color: #9c3d24; margin-bottom: 0 }
+#notice:empty { display: none }
+button {
+  background: #174d42; color: white; border: 0; border-radius: 12px;
+  font: inherit; font-weight: 560; padding: 13px; transition: background .15s;
+}
+button:enabled:hover { background: #226354 }
+button:disabled { background: #e6ebe7; color: #718078 }
+#session.running { background: #fceee9; color: #a73923 }
+.heading { margin: 24px 0 6px; justify-content: space-between }
+#clear { font-size: 13px; padding: 4px; background: transparent; color: #286452 }
+#clear:disabled { visibility: hidden }
+#log { height: 138px; overflow: auto; overflow-wrap: anywhere; font-size: 14px; padding-bottom: 10px }
+#log:empty { display: grid; place-items: center; color: #6a766f; background: #f8f9f7; border-radius: 12px; padding: 0 }
+#log:empty::after { content: 'Your conversation will appear here.' }
+#log div { margin: 6px 0 }
+#log strong { margin-right: 8px; color: #25725c }
+#talk { touch-action: none; user-select: none; margin-top: 12px }
+#talk.pressed { background: #b6f395; color: #184435 }
+form { margin-top: 12px; border-radius: 13px; padding: 6px; border: 1px solid #dbe1da }
+form:focus-within { border-color: #297360 }
+#message { min-width: 0; flex: 1; background: transparent; font: inherit; border: none; outline: none; padding: 0 10px }
+#send { display: grid; padding: 8px; border-radius: 9px }
+#send svg { width: 22px }
+@media (max-width: 900px) {
+  body { padding: 0 16px 16px }
+  .panel { padding: 12px 12px 12px 24px }
+  main { grid-template-columns: 1fr 1fr }
+}
+@media (max-width: 730px) {
+  body { max-width: 510px }
+  header { height: 64px; font-size: 19px }
+  main { display: block; padding: 8px; border-radius: 20px }
+  .stage { aspect-ratio: 1.25 }
+  video { object-position: center 32% }
+  .identity { padding: 40px 16px 12px }
+  .identity strong { font-size: 16px }
+  output { top: 12px; left: 12px }
+  .panel { padding: 14px 8px 8px }
+  p { font-size: 14px; margin: 3px 0 14px }
+  label { font-size: 13px }
+  #talk { order: -1; margin: 0 0 10px }
+  #log { height: 108px }
+}

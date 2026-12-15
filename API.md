@@ -16,8 +16,8 @@
   - [Delete LiveKit Session](#delete-livekit-session)
 - [Lightning Network Payment Endpoints](#lightning-network-payment-endpoints)
   - [Payment Flow Overview](#payment-flow-overview)
-  - [POST /lightning/request-video/text](#post-lightningrequest-video-text)
-  - [POST /lightning/request-video/audio](#post-lightningrequest-video-audio)
+  - [POST /lightning/request-video/text](#post-lightningrequest-videotext)
+  - [POST /lightning/request-video/audio](#post-lightningrequest-videoaudio)
   - [POST /lightning/generate-video](#post-lightninggenerate-video)
   - [GET /lightning/payment/{invoice}](#get-lightningpaymentinvoice)
   - [GET /lightning/payments](#get-lightningpayments)
@@ -81,7 +81,10 @@ curl -X POST https://api.avatartalk.ai/inference \
 ```
 
 ```python
+import os
 import requests
+
+API_KEY = os.environ["AVATARTALK_API_KEY"]
 
 with open("speech.wav", "rb") as recording:
     response = requests.post(
@@ -149,7 +152,7 @@ Returns JSON with inference details and video URLs:
   "created_at": "2025-09-29T11:50:26.890669Z",
   "language": "en",
   "credits_consumed": 5,
-  "avatar": "black_man",
+  "avatar": "african_man",
   "emotion": "neutral",
   "file_size_bytes": 2048576,
   "inference_duration_ms": 3500,
@@ -172,7 +175,7 @@ Returns JSON with pending status and trigger URLs:
   "created_at": "2025-09-29T11:50:26.890829Z",
   "language": "en",
   "credits_consumed": 0,
-  "avatar": "black_man",
+  "avatar": "african_man",
   "emotion": "neutral",
   "file_size_bytes": null,
   "inference_duration_ms": null,
@@ -188,7 +191,7 @@ Download the generated file from the returned `mp4_url`. A text generation reque
 
 ## WebSocket /ws/infer
 
-Real-time bidirectional streaming for avatar inference with support for audio and video input/output.
+Send text or audio to render a video file, publish to a LiveKit room or stream to an RTMP destination. For an interactive browser session, use [continuous streaming](#websocket-wscontinuous).
 
 ### Endpoint
 
@@ -207,99 +210,49 @@ wss://api.avatartalk.ai/ws/infer
 | `emotion` | string | No | Emotional expression (defaults to `"neutral"`) | `"happy"`, `"neutral"`, `"serious"`, `"expressive"` |
 | `language` | string | No | Language for speech synthesis | See [Language Options](#language-options) |
 | `meeting_token` | string | No | Token for LiveKit meeting authentication | Valid LiveKit token |
+| `livekit_url` | string | For your own LiveKit server | WebSocket URL of the server that associated with the meeting token | `wss://your-project.livekit.cloud` |
 | `as_agent` | boolean | No | Run as agent mode (defaults to `false`) | `true`, `false` |
 | `increase_resolution` | boolean | No | Enable higher resolution output (defaults to `false`) | `true`, `false` |
-| `rtmp_url` | string | No | RTMP streaming URL for output | Valid RTMP URL |
+| `rtmp_url` | string | For RTMP | Full destination including the stream key | RTMP ingest URL |
+| `background_url` | string | No | Background image for the stream | Public image URL |
+| `silence_duration` | number | No | Pause after a spoken RTMP segment | Seconds |
 
-### Authentication
+### Authentication and frames
 
-Use one of the following methods:
+Connect from your server with the `Authorization: Bearer <AVATARTALK_API_KEY>` header. URL-encode query values and keep meeting tokens and stream keys out of logs.
 
-**Bearer Token (Standard)**:
+Send **binary WebSocket frames** for both input types.
+
+- For `input_type=text`, encode the spoken text as UTF-8 bytes.
+- For `input_type=audio`, send raw mono PCM at 16 kHz, signed 16-bit little-endian, without a file header.
+- Finish the input with a separate binary frame containing `!!!Close!!!`.
+
+| Output | Where to receive the result |
+| --- | --- |
+| `file` | Read binary video chunks on the same connection. Stop at the `!!!Close!!!` frame and exclude it from the file. |
+| `livekit` | Subscribe to audio and video in the room. Supply a publisher token in `meeting_token` and the matching `livekit_url`. See [Webchat](livekit/webchat/). |
+| `rtmp` | Watch the destination stream. The WebSocket returns JSON duration acknowledgements. See [YouTube](youtube/). |
+
+### Generate a file from text
+
+Run this server-side Python example with `websockets==15.0.1` and `AVATARTALK_API_KEY` set in the process environment.
+
+```python
+import os
+from websockets.sync.client import connect
+
+url = "wss://api.avatartalk.ai/ws/infer?output_type=file&input_type=text&avatar=european_woman&language=en"
+headers = {"Authorization": f"Bearer {os.environ['AVATARTALK_API_KEY']}"}
+with connect(url, additional_headers=headers, max_size=None) as ws:
+    ws.send("Hello from AvatarTalk!".encode("utf-8"))
+    ws.send(b"!!!Close!!!")
+    with open("avatar.mp4", "wb") as video:
+        while True:
+            chunk = ws.recv(timeout=120)
+            if chunk == b"!!!Close!!!":
+                break
+            video.write(chunk)
 ```
-Authorization: Bearer {your_api_key}
-```
-
-### Connection Flow
-
-1. **Connect**: Establish WebSocket connection with required query parameters
-2. **Authenticate**: Connection validates API key and authorization
-3. **Stream Data**: Send and receive data based on `input_type` and `output_type`
-4. **Close**: Connection terminates when streaming completes or on error
-
-### Input/Output Types
-
-#### Input Types
-
-- **`text`**: Send text messages for the avatar to speak
-- **`audio`**: Stream audio data for processing
-
-#### Output Types
-
-- **`audio`**: Receive audio output only
-- **`video`**: Receive video with synchronized audio
-- **`livekit`**: Stream output to LiveKit room
-
-### WebSocket Messages
-
-#### Sending Data (Client → Server)
-
-Send binary audio data or JSON text messages based on `input_type`:
-
-**Text Input**:
-```json
-{
-  "text": "Hello, this is what the avatar should say"
-}
-```
-
-**Audio Input**: Send raw binary audio data in chunks
-
-#### Receiving Data (Server → Client)
-
-Receive binary video/audio data or JSON status messages based on `output_type`.
-
-### Error Handling
-
-WebSocket will close with specific error codes:
-
-| Code | Reason | Description |
-|------|--------|-------------|
-| 1008 | Invalid API key | The provided API key is invalid or missing |
-| 1008 | Insufficient credits | Account does not have enough video time |
-| 1008 | Authorization failed | Authorization validation failed |
-| 1011 | Processing error | Internal server error during inference |
-
-### Example Usage
-
-```javascript
-const ws = new WebSocket(
-  'wss://api.avatartalk.ai/ws/infer?' +
-  'output_type=file&' +
-  'input_type=text&' +
-  'avatar=european_woman&' +
-  'emotion=happy&' +
-  'language=en'
-);
-
-ws.addEventListener('open', () => {
-  // Send text for the avatar to speak
-  ws.send(JSON.stringify({
-    text: "Hello! Welcome to AvatarTalk."
-  }));
-});
-
-ws.addEventListener('message', (event) => {
-  // Receive video/audio data
-  const videoData = event.data;
-  // Process received data
-});
-
-ws.addEventListener('close', (event) => {
-  console.log('Connection closed:', event.code, event.reason);
-});
-```
-
 
 ## WebSocket /ws/continuous
 
@@ -315,11 +268,12 @@ wss://api.avatartalk.ai/ws/continuous
 
 | Parameter | Type | Required | Description | Valid Values |
 |-----------|------|----------|-------------|--------------|
-| `avatar` | string | Yes | Avatar character to use | Currently only available for `"mexican_woman"`. Other avatars can be requested. See [Avatar Options](#avatar-options) |
+| `avatar` | string | Yes | Avatar character to use | Use an avatar enabled for streaming on your account, such as `mexican_woman`. See [Avatar Options](#avatar-options) |
 | `expression` | string | No | Initial expression (defaults to `"neutral"`) | `"happy"`, `"neutral"`, `"serious"` |
-| `language` | string | No | Language code (defaults to `"en"`) | Currently only `"en"` supported |
+| `language` | string | No | Language code (defaults to `"en"`) | Use a language supported by the selected avatar and voice |
+| `tts_provider` | string | No | Speech synthesis provider | `elevenlabs` (default), `xtts` |
 
-**Note**: .
+See the [browser streaming demo](browser/) for a working browser client with microphone and text input.
 
 ### Authentication
 
@@ -345,6 +299,8 @@ The continuous streaming endpoint uses a unified WebSocket for both control mess
 | `session_start` | Client → Server | Initialize streaming session |
 | `text_input` | Client → Server | Send text to synthesize |
 | `text_append` | Client → Server | Append text to ongoing generation |
+| `text_stream_done` | Client → Server | Finish the current text stream |
+| `buffer_status` | Client → Server | Report the browser playback position and remaining buffer |
 | `turn_start` | Client → Server | Trigger end-of-turn pregen segment |
 | `session_ready` | Server → Client | Session successfully started |
 | `state_change` | Server → Client | State machine transition |
@@ -508,7 +464,7 @@ State transition.
 
 #### ready_to_listen
 
-Client can enable microphone.
+The renderer is ready for the next turn. Before enabling the microphone, wait until the browser has played the speech fragments received up to this point.
 
 ```json
 {"type": "ready_to_listen", "data": {"timestamp": 1699123456.789}}
@@ -635,7 +591,7 @@ POST https://api.avatartalk.ai/livekit/create-session
 
 ```bash
 curl -X POST https://api.avatartalk.ai/livekit/create-session \
-  -H "Authorization: Bearer your_api_key" \
+  -H "Authorization: Bearer $AVATARTALK_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "room_name": "demo-room",
@@ -683,7 +639,7 @@ DELETE https://api.avatartalk.ai/livekit/delete-session/{task_id}
 
 ```bash
 curl -X DELETE https://api.avatartalk.ai/livekit/delete-session/550e8400-e29b-41d4-a716-446655440000 \
-  -H "Authorization: Bearer your_api_key"
+  -H "Authorization: Bearer $AVATARTALK_API_KEY"
 ```
 
 ## Error Responses

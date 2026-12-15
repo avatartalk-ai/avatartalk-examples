@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live conversation · AvatarTalk</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="data:,">
+  <script type="module" src="/static/demo.js"></script>
+</head>
+<body>
+  <header>
+    <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#174d42"/><path d="M8 16v4m5-9v14m5-18v22m5-17v12m5-8v4" stroke="#c3ff95" stroke-width="2.6" stroke-linecap="round"/></svg>
+    AvatarTalk <span>Streaming demo</span>
+  </header>
+  <main>
+    <section class="stage" aria-label="Avatar video">
+      <video playsinline autoplay poster="/static/mexican_woman.webp"></video>
+      <output id="status">Offline</output>
+      <div class="identity"><strong id="avatar"></strong><span id="language"></span></div>
+    </section>
+    <section class="panel">
+      <h1>Live conversation</h1>
+      <p>Try the echo agent. The avatar will repeat what you say or type.</p>
+      <fieldset disabled>
+        <legend>Input mode</legend>
+        <div class="modes">
+          <label><input type="radio" name="mode" value="hands_free" checked>Hands-free</label>
+          <label><input type="radio" name="mode" value="push_to_talk">Push to talk</label>
+          <label><input type="radio" name="mode" value="text">Text</label>
+        </div>
+      </fieldset>
+      <p id="hint"></p>
+      <button id="session" disabled>Start session</button>
+      <p role="alert" id="notice"></p>
+      <div class="heading"><h2>Transcript</h2><button id="clear" disabled>Clear</button></div>
+      <div id="log" role="log" aria-label="Transcript"></div>
+      <button id="talk" hidden disabled>Hold to talk</button>
+      <form>
+        <input id="message" aria-label="Message" maxlength="180" placeholder="Type a message…" autocomplete="off" disabled>
+        <button id="send" aria-label="Send message" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+        </button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

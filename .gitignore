@@ -172,4 +172,3 @@ avatartalk_ai_api_integration_files/
 node_modules/
 EXAMPLES_*
 *.json
-!python/expressive-webchat/data/*.json
