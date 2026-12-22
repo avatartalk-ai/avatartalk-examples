@@ -543,7 +543,7 @@ Manage real-time avatar sessions using LiveKit for video conferencing and intera
 
 ### Create LiveKit Session
 
-Create a new LiveKit session with an avatar agent.
+Put an avatar into your LiveKit room. The avatar joins as a participant, receives your agent's audio in the room and publishes its video and voice there. The response arrives once the avatar is in the room.
 
 #### Endpoint
 
@@ -556,8 +556,8 @@ POST https://api.avatartalk.ai/livekit/create-session
 ```json
 {
   "room_name": "my-meeting-room",
-  "room_token": "participant_token",
-  "listener_token": "listener_token",
+  "room_token": "avatar_participant_token",
+  "agent_identity": "my-agent",
   "livekit_url": "wss://livekit.example.com",
   "avatar": "european_woman",
   "emotion": "neutral"
@@ -567,13 +567,37 @@ POST https://api.avatartalk.ai/livekit/create-session
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `room_name` | string | Yes | LiveKit room identifier |
-| `room_token` | string | Yes | LiveKit participant token for the avatar |
-| `listener_token` | string | Yes | LiveKit listener token for monitoring |
+| `room_token` | string | Yes | LiveKit token the avatar joins the room with. Its identity is the avatar participant. |
+| `agent_identity` | string | Yes | Identity of the participant that sends the audio, normally your agent. The avatar accepts audio and interruptions from this participant only. |
 | `livekit_url` | string | Yes | WebSocket URL of LiveKit server |
 | `avatar` | string | Yes | Avatar character to use (see [Avatar Options](#avatar-options)) |
 | `emotion` | string | Yes | Avatar emotional expression (`"happy"`, `"neutral"`, `"serious"`, `"expressive"`) |
+| `listener_token` | string | No | Deprecated, see below. |
 
 **Note**: If `emotion` is set to `"expressive"`, it will be automatically converted to `"neutral"` for the avatar.
+
+The avatar worker joins LiveKit directly. Give the avatar an identity distinct from your agent. Issue its `room_token` with `kind` set to `agent` and `lk.publish_on_behalf` set to `agent_identity`. Send `lk.audio_stream` and `lk.clear_buffer` to the avatar identity in that token.
+
+If you build your own LiveKit Agents integration, use the avatar's video publication as the readiness signal and `lk.playback_started` for playback timing.
+
+```python
+from livekit import rtc
+from livekit.agents.voice.avatar import DataStreamAudioOutput
+
+output = DataStreamAudioOutput(
+    room=room,
+    destination_identity=avatar_identity,
+    sample_rate=16000,
+    wait_remote_track=rtc.TrackKind.KIND_VIDEO,
+    wait_playback_start=True,
+)
+```
+
+The [LiveKit Agents example](livekit/agents/) uses the agent's voice detection to interrupt. The worker reports `lk.playback_finished` for both completed and interrupted speech. Configure voice interruption in your agent. The `interruptible` field and `interrupt` message belong to `/ws/continuous` only. [Webchat](livekit/webchat/) publishes a separate stream to a room without running an agent.
+
+> **Deprecated field `listener_token`**
+>
+> Existing clients that send this field still get a second participant named `listener`. Those responses include a `Deprecation` header, a `Link` to this section and a `deprecation` field. Keep using the routing built into your installed plugin. To migrate a custom integration, omit `listener_token` and switch the audio and clear requests to the avatar in the same change. The end of support will be announced here and in a `Sunset` response header.
 
 #### Response
 
@@ -585,7 +609,10 @@ POST https://api.avatartalk.ai/livekit/create-session
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `task_id` | string | Unique identifier for the session task (use this to delete the session) |
+| `task_id` | string | Identifier of the session (use this to delete the session) |
+| `deprecation` | string | Only when the request contained `listener_token`: what to change |
+
+**Errors**: `401` without a Bearer API key. `502` or `504` when the avatar could not join the room, for example with a wrong `livekit_url` or an expired `room_token`. `503` when no avatar worker is free; try again shortly.
 
 #### Example Request
 
@@ -596,7 +623,7 @@ curl -X POST https://api.avatartalk.ai/livekit/create-session \
   -d '{
     "room_name": "demo-room",
     "room_token": "eyJhbGc...",
-    "listener_token": "eyJhbGc...",
+    "agent_identity": "my-agent",
     "livekit_url": "wss://my-livekit.com",
     "avatar": "japanese_woman",
     "emotion": "happy"
@@ -605,7 +632,9 @@ curl -X POST https://api.avatartalk.ai/livekit/create-session \
 
 ### Delete LiveKit Session
 
-Terminate an active LiveKit session.
+End a LiveKit session. The avatar leaves the room. Use the API key that created the session; another key gets `404`.
+
+A session also ends by itself when the room closes, or about 30 seconds after your agent has left the room.
 
 #### Endpoint
 
@@ -621,7 +650,7 @@ DELETE https://api.avatartalk.ai/livekit/delete-session/{task_id}
 
 #### Response
 
-**Success (200)**:
+**Success (200)**, also when the session has ended already:
 ```json
 {
   "status": "Task 550e8400-e29b-41d4-a716-446655440000 deleted successfully"

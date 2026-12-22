@@ -1,0 +1,13 @@
+[project]
+name = "avatartalk-example-agent"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "livekit-agents[openai]==1.9.3",
+    "livekit-plugins-avatartalk==1.9.3",
+    "openai[realtime]",
+    "python-dotenv",
+]
+
+[tool.uv]
+exclude-newer = "7 days"

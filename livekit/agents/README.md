@@ -30,10 +30,16 @@ For example, with `lk` configured for the same project, run this in another term
 lk dispatch create --room demo --agent-name avatartalk-agent
 ```
 
-Enable your microphone, subscribe to remote audio and video, and ask a question. The avatar should answer in the room. Leave the room and stop the worker with Ctrl+C when finished.
+Enable your microphone and subscribe to remote audio and video. Ask for a long answer, then speak again while the avatar is answering. The voice should stop, the avatar should stay in the room and the next reply should play to completion. Use headphones for this check to isolate interruption from speaker echo.
+
+## Voice interruption
+
+The [worker](agent_worker.py) enables server voice activity detection in OpenAI Realtime. LiveKit sends `lk.clear_buffer` on interruption. The avatar discards queued speech permanently, so the agent cannot resume a cleared answer after a false detection. The SDK version matters. Earlier SDKs could mistake a delayed timeout from one interruption for the end of the next answer.
+
+The avatar worker joins LiveKit directly. The published plugin still asks it to join a second time as `listener` for compatibility. Both identities belong to the same worker. A future plugin can send audio and interruption requests to the avatar identity alone. See [Create LiveKit Session](../../API.md#create-livekit-session).
 
 ## Customize
 
-The [Dockerfile](Dockerfile) downloads a pinned [Python worker](https://github.com/livekit/agents/blob/dbc38dfbc113a2e06d36feb1278e543af3585ea9/examples/avatar_agents/avatartalk/agent_worker.py). To change its instructions or voice, save that file as `agent_worker.py` next to the Dockerfile, replace the `ADD` line with `COPY agent_worker.py ./`, and rebuild.
+Edit the voice and instructions in [agent_worker.py](agent_worker.py). Run `uv run --locked python -m unittest` before rebuilding the image. Keep the configured name stable for dispatch and keep the SDK and plugin on matching releases.
 
 For a standalone browser UI that creates its own room, use [Webchat](../webchat/).
